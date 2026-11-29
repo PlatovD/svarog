@@ -50,18 +50,21 @@ public final class AnnotationScanner {
     }
 
     private void scanFields(Class<?> clazz, BeanDefinitionBuilder builder) {
-        for (Field field : clazz.getDeclaredFields()) {
-            AutoInject autoInject = field.getAnnotation(AutoInject.class);
-            if (autoInject == null) {
-                continue;
+        for (Class<?> current = clazz; current != null && current != Object.class; current = current.getSuperclass()) {
+            for (Field field : current.getDeclaredFields()) {
+                AutoInject autoInject = field.getAnnotation(AutoInject.class);
+                if (autoInject == null) {
+                    continue;
+                }
+                if (Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                Dependency dependency = new Dependency(field.getType(), autoInject.qualifier(), field);
+                builder.addDependency(dependency);
             }
-            if (Modifier.isStatic(field.getModifiers())) {
-                continue;
-            }
-            Dependency dependency = new Dependency(field.getType(), autoInject.qualifier(), field);
-            builder.addDependency(dependency);
         }
     }
+
 
     private void scanMethods(Class<?> clazz, BeanDefinitionBuilder builder) {
         Method afterCreate = null;
